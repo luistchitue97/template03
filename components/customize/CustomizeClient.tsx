@@ -1,0 +1,491 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { useCustomize } from "@/components/customize/CustomizeProvider";
+import { SaveIndicator } from "@/components/customize/SaveIndicator";
+import {
+  AskEditor,
+  BusinessModelEditor,
+  CompetitionEditor,
+  CoverEditor,
+  MarketEditor,
+  ProblemEditor,
+  ProductEditor,
+  RoadmapEditor,
+  SolutionEditor,
+  TeamEditor,
+  TractionEditor,
+} from "@/components/customize/SlideEditors";
+import {
+  Row,
+  ScaleField,
+  Section,
+  TextField,
+} from "@/components/customize/widgets";
+import {
+  ACCENT_PRESETS,
+  BACKGROUND_TONES,
+  DISPLAY_FONTS,
+  SANS_FONTS,
+  TYPOGRAPHY_BOUNDS,
+  type BackgroundToneId,
+  type DisplayFontId,
+  type IdentityConfig,
+  type SansFontId,
+  type TypographyConfig,
+  hexToRgbTriplet,
+  rgbTripletToHex,
+} from "@/lib/customize";
+import { cn } from "@/lib/cn";
+import { Eyebrow } from "@/components/ui/Eyebrow";
+
+const NAV: { id: string; label: string }[] = [
+  { id: "theme",       label: "Theme" },
+  { id: "typography",  label: "Typography" },
+  { id: "identity",    label: "Identity" },
+  { id: "hero",        label: "Cover hero" },
+  { id: "cover",       label: "01 · Cover" },
+  { id: "problem",     label: "02 · Problem" },
+  { id: "solution",    label: "03 · Solution" },
+  { id: "market",      label: "04 · Market" },
+  { id: "product",     label: "05 · Product" },
+  { id: "traction",    label: "06 · Traction" },
+  { id: "model",       label: "07 · Business model" },
+  { id: "competition", label: "08 · Competition" },
+  { id: "team",        label: "09 · Team" },
+  { id: "roadmap",     label: "10 · Roadmap" },
+  { id: "ask",         label: "11 · The ask" },
+];
+
+export function CustomizeClient() {
+  const { config, update, reset, serverBacked } = useCustomize();
+  const { theme, identity, typography } = config;
+
+  return (
+    <div className="mx-auto grid w-full max-w-[1280px] grid-cols-[220px_1fr] gap-10 px-8 pb-32 pt-12">
+      <SidebarNav />
+
+      <main className="min-w-0">
+        {/* Top bar */}
+        <div className="flex items-center justify-between">
+          <Link
+            href="/"
+            className="group inline-flex items-center gap-3 text-[12px] uppercase tracking-[0.22em] text-ink/55 transition hover:text-ink"
+          >
+            <span className="transition-transform group-hover:-translate-x-0.5">←</span>
+            Back to deck
+          </Link>
+          <div className="flex items-center gap-6">
+            <SaveIndicator />
+            <Eyebrow accent>Customize</Eyebrow>
+          </div>
+        </div>
+
+        {/* Hero */}
+        <header className="mt-14 max-w-[44ch]">
+          <h1 className="display text-[72px] leading-[0.95] tracking-tightest-display text-ink">
+            Make this pitch <span className="text-terracotta-300">yours.</span>
+          </h1>
+          <p className="mt-5 text-[16px] leading-relaxed text-ink/70">
+            Tune the theme, identity, and every slide. {serverBacked
+              ? "Changes sync to your account and follow you across devices."
+              : "Changes save to this browser only."}{" "}
+            Apply immediately when you go back to the deck.
+          </p>
+        </header>
+
+        <PreviewCard />
+
+        {/* Theme */}
+        <Section id="theme" number="01" title="Theme">
+          <Row label="Accent color">
+            <AccentPicker
+              value={theme.accentRgb}
+              onChange={(rgb) => update({ theme: { accentRgb: rgb } })}
+            />
+          </Row>
+          <Row label="Background">
+            <ToneGroup
+              value={theme.backgroundTone}
+              onChange={(tone) => update({ theme: { backgroundTone: tone } })}
+            />
+          </Row>
+          <Row label="Display font">
+            <FontGroup
+              kind="display"
+              value={theme.displayFont}
+              onChange={(f) => update({ theme: { displayFont: f as DisplayFontId } })}
+            />
+          </Row>
+          <Row label="Sans font">
+            <FontGroup
+              kind="sans"
+              value={theme.sansFont}
+              onChange={(f) => update({ theme: { sansFont: f as SansFontId } })}
+            />
+          </Row>
+        </Section>
+
+        {/* Typography */}
+        <Section id="typography" number="02" title="Typography">
+          <TypographyScales
+            value={typography}
+            onChange={(patch) => update({ typography: patch })}
+          />
+        </Section>
+
+        {/* Identity */}
+        <Section id="identity" number="03" title="Identity">
+          <IdentityFields
+            value={identity}
+            onChange={(patch) => update({ identity: patch })}
+          />
+        </Section>
+
+        {/* Cover hero */}
+        <Section id="hero" number="04" title="Cover hero">
+          <Row label="Line 1">
+            <TextField
+              value={identity.heroLineA}
+              onChange={(v) => update({ identity: { heroLineA: v } })}
+              placeholder="Revenue runs"
+            />
+          </Row>
+          <Row label="Line 2" hint="Rendered in the accent color.">
+            <TextField
+              value={identity.heroLineB}
+              onChange={(v) => update({ identity: { heroLineB: v } })}
+              placeholder="on guesswork."
+            />
+          </Row>
+        </Section>
+
+        {/* Per-slide editors */}
+        <CoverEditor />
+        <ProblemEditor />
+        <SolutionEditor />
+        <MarketEditor />
+        <ProductEditor />
+        <TractionEditor />
+        <BusinessModelEditor />
+        <CompetitionEditor />
+        <TeamEditor />
+        <RoadmapEditor />
+        <AskEditor />
+
+        {/* Footer */}
+        <footer className="mt-20 flex items-center justify-between border-t border-ink/15 pt-6">
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof window !== "undefined" && window.confirm("Reset all customizations to defaults?")) {
+                reset();
+              }
+            }}
+            className="text-[12px] uppercase tracking-[0.22em] text-ink/55 underline-offset-4 transition hover:text-terracotta-300 hover:underline"
+          >
+            Reset to defaults
+          </button>
+          <Link
+            href="/"
+            className="group inline-flex items-center gap-3 rounded-full bg-ink px-6 py-3 text-[12px] uppercase tracking-[0.22em] text-cream transition hover:bg-terracotta-300"
+          >
+            View deck
+            <span className="transition-transform group-hover:translate-x-0.5">→</span>
+          </Link>
+        </footer>
+      </main>
+    </div>
+  );
+}
+
+// ── Sidebar nav ───────────────────────────────────────────────────────────
+
+function SidebarNav() {
+  return (
+    <aside className="sticky top-12 self-start">
+      <div className="text-[10.5px] uppercase tracking-[0.22em] text-ink/45">Sections</div>
+      <nav className="mt-4 space-y-1 border-l border-ink/15 pl-4">
+        {NAV.map((n) => (
+          <a
+            key={n.id}
+            href={`#${n.id}`}
+            className="block text-[12.5px] leading-snug text-ink/70 transition hover:text-terracotta-300"
+          >
+            {n.label}
+          </a>
+        ))}
+      </nav>
+    </aside>
+  );
+}
+
+// ── Live preview card ─────────────────────────────────────────────────────
+
+function PreviewCard() {
+  const { config } = useCustomize();
+  const { identity } = config;
+  return (
+    <div className="mt-12 rounded-2xl border border-ink/12 bg-cream-50/60 p-7">
+      <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.22em] text-ink/55">
+        <span>Live preview · Cover</span>
+        <span className="text-terracotta-300">01 / 11</span>
+      </div>
+      <div className="mt-5">
+        <div className="text-[11px] uppercase tracking-[0.28em] text-ink/55">
+          {identity.companyName}
+        </div>
+        <div className="mt-3 display text-[44px] leading-[0.95] tracking-tightest-display text-ink">
+          {identity.heroLineA}{" "}
+          <span className="text-terracotta-300">{identity.heroLineB}</span>
+        </div>
+        <div className="mt-4 grid grid-cols-3 gap-6 text-[11px] uppercase tracking-[0.22em] text-ink/50">
+          <div>
+            <div className="text-ink/35">Presented by</div>
+            <div className="text-ink/85 normal-case tracking-normal text-[13px]">
+              {identity.presenter}
+              {identity.presenterRole ? `, ${identity.presenterRole}` : ""}
+            </div>
+          </div>
+          <div>
+            <div className="text-ink/35">{identity.roundLabel}</div>
+            <div className="text-terracotta-300 normal-case tracking-normal text-[13px]">{identity.raiseAmount}</div>
+          </div>
+          <div>
+            <div className="text-ink/35">Date</div>
+            <div className="text-ink/85 normal-case tracking-normal text-[13px]">{identity.date}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Theme widgets (kept in this file because they read from useCustomize) ─
+
+function AccentPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [hex, setHex] = useState(() => rgbTripletToHex(value));
+  const matchedPreset = useMemo(
+    () => ACCENT_PRESETS.find((p) => p.rgb === value)?.id,
+    [value],
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        {ACCENT_PRESETS.map((p) => {
+          const active = matchedPreset === p.id;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => {
+                onChange(p.rgb);
+                setHex(rgbTripletToHex(p.rgb));
+              }}
+              aria-label={p.label}
+              aria-current={active ? "true" : undefined}
+              className={cn(
+                "group relative grid h-10 w-10 place-items-center rounded-full transition",
+                active ? "ring-2 ring-ink ring-offset-2 ring-offset-cream" : "hover:scale-105",
+              )}
+              style={{ backgroundColor: `rgb(${p.rgb})` }}
+            >
+              <span className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10.5px] uppercase tracking-[0.18em] text-ink/55 opacity-0 transition-opacity group-hover:opacity-100">
+                {p.label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex items-center gap-3">
+        <label className="text-[11px] uppercase tracking-[0.18em] text-ink/45">Custom</label>
+        <div className="flex items-center gap-2 rounded-full border border-ink/15 px-3 py-1.5">
+          <input
+            type="color"
+            value={hex}
+            onChange={(e) => {
+              const next = e.target.value;
+              setHex(next);
+              const rgb = hexToRgbTriplet(next);
+              if (rgb) onChange(rgb);
+            }}
+            className="h-6 w-6 cursor-pointer rounded-full border-0 bg-transparent p-0"
+            style={{ appearance: "none" }}
+          />
+          <input
+            type="text"
+            value={hex}
+            onChange={(e) => {
+              const next = e.target.value;
+              setHex(next);
+              const rgb = hexToRgbTriplet(next);
+              if (rgb) onChange(rgb);
+            }}
+            spellCheck={false}
+            className="w-[88px] bg-transparent text-[13px] tnum uppercase text-ink outline-none"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ToneGroup({
+  value,
+  onChange,
+}: {
+  value: BackgroundToneId;
+  onChange: (id: BackgroundToneId) => void;
+}) {
+  const ids = Object.keys(BACKGROUND_TONES) as BackgroundToneId[];
+  return (
+    <div className="flex flex-wrap gap-3">
+      {ids.map((id) => {
+        const t = BACKGROUND_TONES[id];
+        const active = value === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onChange(id)}
+            aria-current={active ? "true" : undefined}
+            className={cn(
+              "flex items-center gap-3 rounded-full border px-4 py-2 text-[13px] transition",
+              active
+                ? "border-ink bg-ink text-cream"
+                : "border-ink/15 text-ink/80 hover:border-ink/40",
+            )}
+          >
+            <span
+              className="inline-block h-4 w-4 rounded-full border border-ink/20"
+              style={{ backgroundColor: `rgb(${t.bg})` }}
+            />
+            {t.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function FontGroup({
+  kind,
+  value,
+  onChange,
+}: {
+  kind: "display" | "sans";
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const source: Record<string, { label: string; cssVar: string; preview: string }> =
+    kind === "display" ? DISPLAY_FONTS : SANS_FONTS;
+  const entries = Object.entries(source).map(([id, f]) => ({ id, ...f }));
+
+  return (
+    <div className="flex flex-wrap gap-2.5">
+      {entries.map((f) => {
+        const active = value === f.id;
+        return (
+          <button
+            key={f.id}
+            type="button"
+            onClick={() => onChange(f.id)}
+            aria-current={active ? "true" : undefined}
+            className={cn(
+              "flex flex-col items-start rounded-2xl border px-4 py-3 text-left transition",
+              active ? "border-ink bg-cream-50" : "border-ink/15 hover:border-ink/40",
+            )}
+          >
+            <span
+              className={cn(
+                "text-[22px] leading-none text-ink",
+                kind === "display" ? "tracking-tightest-display" : "",
+              )}
+              style={{ fontFamily: f.cssVar }}
+            >
+              {f.label}
+            </span>
+            <span className="mt-1 text-[10.5px] uppercase tracking-[0.18em] text-ink/50">
+              {f.preview}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ── Typography scales ─────────────────────────────────────────────────────
+
+const SCALE_FIELDS: { key: keyof TypographyConfig; label: string; hint: string }[] = [
+  { key: "scaleDisplay",  label: "Display",  hint: "Hero / cover headlines" },
+  { key: "scaleTitle",    label: "Title",    hint: "Slide titles and h2-style headings" },
+  { key: "scaleSubtitle", label: "Subtitle", hint: "Lead paragraphs and slide subtitles" },
+  { key: "scaleBody",     label: "Body",     hint: "Paragraphs and list items" },
+  { key: "scaleLabel",    label: "Label",    hint: "Small uppercase tags and eyebrows" },
+];
+
+function TypographyScales({
+  value,
+  onChange,
+}: {
+  value: TypographyConfig;
+  onChange: (patch: Partial<TypographyConfig>) => void;
+}) {
+  return (
+    <div className="space-y-5">
+      {SCALE_FIELDS.map((f) => (
+        <Row key={f.key} label={f.label} hint={f.hint}>
+          <ScaleField
+            value={value[f.key]}
+            onChange={(n) => onChange({ [f.key]: n } as Partial<TypographyConfig>)}
+            min={TYPOGRAPHY_BOUNDS.min}
+            max={TYPOGRAPHY_BOUNDS.max}
+            step={TYPOGRAPHY_BOUNDS.step}
+          />
+        </Row>
+      ))}
+    </div>
+  );
+}
+
+// ── Identity grid ─────────────────────────────────────────────────────────
+
+const IDENTITY_FIELDS: { key: keyof IdentityConfig; label: string; placeholder: string }[] = [
+  { key: "companyName",   label: "Company name",   placeholder: "Halcyon" },
+  { key: "oneLiner",      label: "One-liner",      placeholder: "The system of record for revenue operations." },
+  { key: "presenter",     label: "Presenter",      placeholder: "Maya Okafor" },
+  { key: "presenterRole", label: "Presenter role", placeholder: "Co-founder & CEO" },
+  { key: "roundLabel",    label: "Round label",    placeholder: "Raising · Seed" },
+  { key: "raiseAmount",   label: "Raise amount",   placeholder: "$3.5M" },
+  { key: "date",          label: "Date",           placeholder: "May 2026" },
+  { key: "contactEmail",  label: "Contact email",  placeholder: "maya@halcyon.com" },
+];
+
+function IdentityFields({
+  value,
+  onChange,
+}: {
+  value: IdentityConfig;
+  onChange: (patch: Partial<IdentityConfig>) => void;
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-x-12 gap-y-5 md:grid-cols-2">
+      {IDENTITY_FIELDS.map((f) => (
+        <div key={f.key}>
+          <label className="text-[11px] uppercase tracking-[0.22em] text-ink/55">{f.label}</label>
+          <input
+            type="text"
+            value={value[f.key]}
+            placeholder={f.placeholder}
+            onChange={(e) => onChange({ [f.key]: e.target.value } as Partial<IdentityConfig>)}
+            className="mt-2 w-full border-b border-ink/20 bg-transparent py-2.5 text-[16px] text-ink outline-none transition placeholder:text-ink/30 focus:border-terracotta-300"
+          />
+        </div>
+      ))}
+    </div>
+  );
+}

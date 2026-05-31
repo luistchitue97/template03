@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Cinematic dark defaults (Apple-keynote mode). The CustomizeProvider
+     rewrites these at runtime when the user picks a different theme. */
+  --accent-rgb: 199 93 62;
+  --bg-rgb: 8 8 10;
+  --bg-50-rgb: 18 18 22;
+  --ink-rgb: 245 244 242;
+
+  --font-display: var(--font-space-grotesk);
+  --font-sans: var(--font-inter);
+
+  /* Typography scale multipliers — overridden at runtime by CustomizeProvider.
+     Used inside text-[calc(Npx*var(--scale-X))] Tailwind arbitrary values so
+     each text category can be independently sized. */
+  --scale-display: 1;
+  --scale-title: 1;
+  --scale-subtitle: 1;
+  --scale-body: 1;
+  --scale-label: 1;
+}
+
+html,
+body {
+  height: 100%;
+  background: rgb(var(--bg-rgb));
+  color: rgb(var(--ink-rgb));
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "ss01", "ss02", "cv11";
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+::selection {
+  background: rgb(var(--accent-rgb));
+  color: rgb(var(--bg-rgb));
+}
+
+.display {
+  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  font-optical-sizing: auto;
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.deck-rule {
+  background-image: linear-gradient(to right, currentColor 50%, transparent 0);
+  background-size: 6px 1px;
+  background-repeat: repeat-x;
+}

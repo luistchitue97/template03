@@ -1,0 +1,33 @@
+{
+  "name": "template-03",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3003",
+    "dev:https": "next dev -p 3003 --experimental-https --experimental-https-key ./local.luistchitue.com+3-key.pem --experimental-https-cert ./local.luistchitue.com+3.pem",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@gsap/react": "2.1.1",
+    "@neondatabase/serverless": "^1.1.0",
+    "@workos-inc/authkit-nextjs": "^4.1.1",
+    "clsx": "2.1.1",
+    "gsap": "3.12.5",
+    "next": "^14.2.35",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "20.14.10",
+    "@types/react": "18.3.3",
+    "@types/react-dom": "18.3.0",
+    "autoprefixer": "10.4.20",
+    "postcss": "8.4.47",
+    "tailwindcss": "3.4.13",
+    "typescript": "5.6.2"
+  }
+}
